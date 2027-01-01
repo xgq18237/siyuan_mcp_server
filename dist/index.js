@@ -1,4 +1,7 @@
 #!/usr/bin/env node
+import { realpathSync } from "node:fs";
+import { resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 import { Server } from "@modelcontextprotocol/sdk/server/index.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import { CallToolRequestSchema, ListResourcesRequestSchema, ListToolsRequestSchema, ReadResourceRequestSchema, } from "@modelcontextprotocol/sdk/types.js";
@@ -70,9 +73,17 @@ async function main() {
     const server = createServer();
     await server.connect(new StdioServerTransport());
 }
-const invokedDirectly = process.argv[1]
-    && new URL(import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, "$1")
-        === process.argv[1].replace(/\\/g, "/");
+export function isInvokedDirectly(moduleUrl, argv1 = process.argv[1]) {
+    if (!argv1)
+        return false;
+    try {
+        return realpathSync(fileURLToPath(moduleUrl)) === realpathSync(resolve(argv1));
+    }
+    catch {
+        return resolve(fileURLToPath(moduleUrl)) === resolve(argv1);
+    }
+}
+const invokedDirectly = isInvokedDirectly(import.meta.url);
 if (invokedDirectly) {
     main().catch((error) => {
         console.error("[siyuan-mcp] fatal:", error instanceof Error ? error.message : String(error));
